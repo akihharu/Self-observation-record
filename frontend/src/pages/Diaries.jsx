@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 function Diaries() {
   const [diaries, setDiaries] = useState([])
@@ -7,6 +7,10 @@ function Diaries() {
   const [isLoading, setIsLoading] = useState(true)
   const [deleteError, setDeleteError] = useState('')
   const [deletingDiaryId, setDeletingDiaryId] = useState(null)
+  const [logoutError, setLogoutError] = useState('')
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  const navigate = useNavigate()
 
   useEffect(() => {
     async function fetchDiaries() {
@@ -91,6 +95,32 @@ function Diaries() {
     }
   }
 
+  async function handleLogout() {
+    setLogoutError('')
+    setIsLoggingOut(true)
+
+    try {
+      const response = await fetch(
+        'http://localhost:8080/api/users/logout',
+        {
+          method: 'POST',
+          credentials: 'include',
+        }
+      )
+
+      if (!response.ok) {
+        setLogoutError('ログアウトに失敗しました。')
+        return
+      }
+
+      navigate('/login', { replace: true })
+    } catch {
+      setLogoutError('サーバーに接続できませんでした。')
+    } finally {
+      setIsLoggingOut(false)
+    }
+  }
+
   return (
     <main className="app-shell">
       <div className="app-container">
@@ -102,7 +132,22 @@ function Diaries() {
 
         <div className="diary-actions">
           <Link to="/diaries/new">新しい日記を書く</Link>
+          {!isLoading && !error && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+            >
+              {isLoggingOut ? 'ログアウト中...' : 'ログアウト'}
+            </button>
+          )}
         </div>
+
+        {logoutError && (
+          <p className="diary-logout-error" role="alert">
+            {logoutError}
+          </p>
+        )}
 
         {deleteError && (
           <p className="diary-delete-error" role="alert">
@@ -153,6 +198,7 @@ function Diaries() {
 
                 <div className="diary-card-actions">
                   <Link to={`/diaries/${diary.id}`}>詳細を見る</Link>
+                  <Link to={`/diaries/${diary.id}/edit`}>編集</Link>
                   <button
                     type="button"
                     onClick={() => handleDelete(diary)}
