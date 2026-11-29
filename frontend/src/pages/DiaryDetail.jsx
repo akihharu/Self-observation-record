@@ -158,6 +158,7 @@ function DiaryDetail() {
             )}
 
             <div className="diary-card-actions">
+              <Link to={`/diaries/${diary.id}/edit`}>編集</Link>
               <button
                 type="button"
                 onClick={() => handleDelete(diary)}
